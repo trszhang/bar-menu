@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Frank and Teresa's speakeasy</title>
+    <!-- 引入优雅的衬线字体 -->
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Noto+Serif+SC:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-gold: #D4AF37;
+            --light-gold: #F3E5AB;
+            --bg-color: #0a0a0a;
+            --card-bg: rgba(255, 255, 255, 0.03);
+            --card-border: rgba(255, 255, 255, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Playfair Display', 'Noto Serif SC', serif;
+            background: radial-gradient(circle at top right, #2a1b38 0%, #0a0a0a 60%, #000000 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        /* 顶部标题区 */
+        header {
+            text-align: center;
+            margin-bottom: 4rem;
+            margin-top: 2rem;
+            animation: fadeInDown 1.5s ease;
+        }
+
+        h1 {
+            font-size: 3.5rem;
+            font-weight: 700;
+            background: linear-gradient(to right, var(--light-gold), var(--primary-gold));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(212, 175, 55, 0.2);
+        }
+
+        header p {
+            font-size: 1.2rem;
+            color: #aaaaaa;
+            letter-spacing: 4px;
+        }
+
+        /* 酒单网格布局 */
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2.5rem;
+            width: 100%;
+            max-width: 1300px;
+        }
+
+        /* 3D 翻转卡片容器 */
+        .card-container {
+            perspective: 1000px;
+            cursor: pointer;
+            height: 420px;
+        }
+
+        .card {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transition: transform 0.8s cubic-bezier(0.4, 0.2, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+
+        .card-container.flipped .card {
+            transform: rotateY(180deg);
+        }
+
+        /* 卡片正反面通用样式 */
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 20px;
+            padding: 2.5rem 2rem;
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--card-border);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            transition: box-shadow 0.3s ease, border-color 0.3s ease;
+        }
+
+        .card-container:hover .card-face {
+            box-shadow: 0 15px 40px rgba(212, 175, 55, 0.15);
+            border-color: rgba(212, 175, 55, 0.3);
+        }
+
+        /* 卡片正面 */
+        .card-front h2 {
+            font-size: 2.2rem;
+            color: var(--primary-gold);
+            margin-bottom: 0.5rem;
+        }
+
+        .card-front .cn-name {
+            font-size: 1.2rem;
+            color: #dddddd;
+            margin-bottom: 2rem;
+        }
+
+        .card-front .flavor {
+            font-size: 0.9rem;
+            color: #888888;
+            font-style: italic;
+            margin-bottom: auto;
+            line-height: 1.4;
+        }
+
+        .click-hint {
+            font-size: 0.85rem;
+            color: var(--primary-gold);
+            opacity: 0.6;
+            margin-top: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            animation: pulse 2s infinite;
+        }
+
+        /* 卡片背面 (配方与制作) */
+        .card-back {
+            transform: rotateY(180deg);
+            justify-content: flex-start;
+            text-align: left;
+            align-items: flex-start;
+            padding: 1.8rem;
+            overflow-y: auto;
+        }
+
+        /* 隐藏背面滚动条但保留功能 */
+        .card-back::-webkit-scrollbar {
+            display: none;
+        }
+        .card-back {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        .card-back h3 {
+            color: var(--primary-gold);
+            font-size: 1.1rem;
+            margin-bottom: 0.8rem;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.3);
+            padding-bottom: 0.4rem;
+            width: 100%;
+        }
+
+        .card-back ul {
+            list-style: none;
+            margin-bottom: 1.2rem;
+            width: 100%;
+        }
+
+        .card-back li {
+            font-size: 0.9rem;
+            color: #cccccc;
+            margin-bottom: 0.4rem;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .card-back .method {
+            font-size: 0.9rem;
+            color: #bbbbbb;
+            line-height: 1.5;
+        }
+
+        /* 动画 */
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.4; }
+            50% { opacity: 0.9; }
+            100% { opacity: 0.4; }
+        }
+
+        /* 响应式 */
+        @media (max-width: 600px) {
+            h1 { font-size: 2.5rem; }
+            .card-container { height: 450px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Frank and Teresa's speakeasy</h1>
+        <p>— 由世界闻名调酒师陈先生精心调制 —</p>
+    </header>
+
+    <main class="menu-grid">
+        
+        <!-- 01: 莫吉托 -->
+        <div class="card-container" onclick="this.classList.toggle('flipped')">
+            <div class="card">
+                <div class="card-front card-face">
+                    <h2>Mojito</h2>
+                    <p class="cn-name">莫吉托</p>
+                    <p class="flavor">"清凉薄荷与青柠的夏日微风"</p>
+                    <div class="click-hint">点击查看酒谱 <span>↻</span></div>
+                </div>
+                <div class="card-back card-face">
+                    <h3>Ingredients 原料</h3>
+                    <ul>
+                        <li><span>白朗姆酒</span> <span>50ml</span></li>
+                        <li><span>新鲜青柠汁</span> <span>25ml</span></li>
+                        <li><span>薄荷叶</span> <span>10-12片</span></li>
+                        <li><span>自制糖浆</span> <span>15ml</span></li>
+                        <li><span>苏打水</span> <span>补满</span></li>
+                    </ul>
+                    <h3>Method 制作方式</h3>
+                    <p class="method">在杯中轻轻捣压薄荷叶与糖浆。加入青柠汁和白朗姆酒，加满碎冰，倒入苏打水。用吧勺从底部向上提拉搅拌，最后以薄荷小冠作装饰。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 02: 古典 -->
+        <div class="card-container" onclick="this.classList.toggle('flipped')">
+            <div class="card">
+                <div class="card-front card-face">
+                    <h2>Old Fashioned</h2>
+                    <p class="cn-name">古典</p>
+                    <p class="flavor">"醇厚波本与岁月沉淀的苦甜交织"</p>
+                    <div class="click-hint">点击查看酒谱 <span>↻</span></div>
+                </div>
+                <div class="card-back card-face">
+                    <h3>Ingredients 原料</h3>
+                    <ul>
+                        <li><span>波本威士忌</span> <span>60ml</span></li>
+                        <li><span>安高天娜苦精</span> <span>2-3滴</span></li>
+                        <li><span>方糖</span> <span>1块</span></li>
+                        <li><span>纯净水</span> <span>少许</span></li>
+                        <li><span>橙皮</span> <span>1片</span></li>
+                    </ul>
+                    <h3>Method 制作方式</h3>
+                    <p class="method">将方糖放入杯中，滴入苦精和水碾碎溶解。加入老冰，倒入波本，持续搅拌降温并稀释。最后挤压橙皮释放精油，投入杯中。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 03: 玛格丽特 -->
+        <div class="card-container" onclick="this.classList.toggle('flipped')">
+            <div class="card">
+                <div class="card-front card-face">
+                    <h2>Margarita</h2>
+                    <p class="cn-name">玛格丽特</p>
+                    <p class="flavor">"龙舌兰的狂热与青柠的酸楚"</p>
+                    <div class="click-hint">点击查看酒谱 <span>↻</span></div>
+                </div>
+                <div class="card-back card-face">
+                    <h3>Ingredients 原料</h3>
+                    <ul>
+                        <li><span>龙舌兰</span> <span>50ml</span></li>
+                        <li><span>君度橙酒</span> <span>20ml</span></li>
+                        <li><span>新鲜青柠汁</span> <span>20ml</span></li>
+                        <li><span>海盐</span> <span>半圈</span></li>
+                    </ul>
+                    <h3>Method 制作方式</h3>
+                    <p class="method">用青柠角涂抹杯口，沾上海盐做成盐边。将龙舌兰、君度、青柠汁倒入摇酒壶，加冰大力摇荡。双重过滤倒入冰镇酒杯中。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 04: 干马天尼 -->
+        <div class="card-container" onclick="this.classList.toggle('flipped')">
+            <div class="card">
+                <div class="card-front card-face">
+                    <h2>Dry Martini</h2>
+                    <p class="cn-name">干马天尼</p>
+                    <p class="flavor">"鸡尾酒之王，琴酒的凌厉与深邃"</p>
+                    <div class="click-hint">点击查看酒谱 <span>↻</span></div>
+                </div>
+                <div class="card-back card-face">
+                    <h3>Ingredients 原料</h3>
+                    <ul>
+                        <li><span>伦敦干金酒</span> <span>60ml</span></li>
+                        <li><span>干味美思</span> <span>10ml</span></li>
+                        <li><span>绿橄榄</span> <span>1-3颗</span></li>
+                    </ul>
+                    <h3>Method 制作方式</h3>
+                    <p class="method">将金酒和干味美思倒入加满冰块的调酒杯中，使用吧勺平稳搅拌至充分冷却。过滤到冰镇的马天尼杯中，以绿橄榄串装饰。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 05: 尼格罗尼 -->
+        <div class="card-container" onclick="this.classList.toggle('flipped')">
+            <div class="card">
+                <div class="card-front card-face">
+                    <h2>Negroni</h2>
+                    <p class="cn-name">尼格罗尼</p>
+                    <p class="flavor">"属于成年人的红色苦甜交响"</p>
+                    <div class="click-hint">点击查看酒谱 <span>↻</span></div>
+                </div>
+                <div class="card-back card-face">
+                    <h3>Ingredients 原料</h3>
+                    <ul>
+                        <li><span>干金酒</span> <span>30ml</span></li>
+                        <li><span>金巴利</span> <span>30ml</span></li>
+                        <li><span>甜红味美思</span> <span>30ml</span></li>
+                        <li><span>橙皮</span> <span>1片</span></li>
+                    </ul>
+                    <h3>Method 制作方式</h3>
+                    <p class="method">将所有酒液倒入加了老冰的古典杯中，用吧勺轻轻搅拌均匀至冷却。最后取新鲜橙皮挤出精油，投入杯中作为装饰。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 06: 威士忌酸 -->
+        <div class="card-container" onclick="this.classList.toggle('flipped')">
+            <div class="card">
+                <div class="card-front card-face">
+                    <h2>Whiskey Sour</h2>
+                    <p class="cn-name">威士忌酸</p>
+                    <p class="flavor">"柔滑蛋白霜与波本的酸甜平衡"</p>
+                    <div class="click-hint">点击查看酒谱 <span>↻</span></div>
+                </div>
+                <div class="card-back card-face">
+                    <h3>Ingredients 原料</h3>
+                    <ul>
+                        <li><span>波本威士忌</span> <span>50ml</span></li>
+                        <li><span>新鲜柠檬汁</span> <span>25ml</span></li>
+                        <li><span>糖浆</span> <span>15ml</span></li>
+                        <li><span>蛋清</span> <span>1个</span></li>
+                        <li><span>苦精</span> <span>少许</span></li>
+                    </ul>
+                    <h3>Method 制作方式</h3>
+                    <p class="method">将材料倒入摇壶，先进行无冰干摇打发蛋清。随后加入冰块湿摇至冷却。双重过滤至杯中，表面滴上苦精作拉花装饰。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 07: 曼哈顿 -->
+        <div class="card-container" onclick="this.classList.toggle('flipped')">
+            <div class="card">
+                <div class="card-front card-face">
+                    <h2>Manhattan</h2>
+                    <p class="cn-name">曼哈顿</p>
+                    <p class="flavor">"鸡尾酒皇后的曼妙与辛香"</p>
+                    <div class="click-hint">点击查看酒谱 <span>↻</span></div>
+                </div>
+                <div class="card-back card-face">
+                    <h3>Ingredients 原料</h3>
+                    <ul>
+                        <li><span>黑麦/波本威士忌</span> <span>50ml</span></li>
+                        <li><span>甜红味美思</span> <span>20ml</span></li>
+                        <li><span>安高天娜苦精</span> <span>2滴</span></li>
+                        <li><span>酒渍樱桃</span> <span>1颗</span></li>
+                    </ul>
+                    <h3>Method 制作方式</h3>
+                    <p class="method">在调酒杯中加入所有酒液和冰块，优雅地搅拌至充分融合冷却，滤入冰镇的浅碟香槟杯或马天尼杯中，沉入一颗酒渍樱桃。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 08: 大吉岭/得其利 -->
+        <div class="card-container" onclick="this.classList.toggle('flipped')">
+            <div class="card">
+                <div class="card-front card-face">
+                    <h2>Daiquiri</h2>
+                    <p class="cn-name">大吉岭 / 得其利</p>
+                    <p class="flavor">"海明威钟爱的加勒比极简主义"</p>
+                    <div class="click-hint">点击查看酒谱 <span>↻</span></div>
+                </div>
+                <div class="card-back card-face">
+                    <h3>Ingredients 原料</h3>
+                    <ul>
+                        <li><span>白朗姆酒</span> <span>50ml</span></li>
+                        <li><span>新鲜青柠汁</span> <span>25ml</span></li>
+                        <li><span>糖浆</span> <span>15ml</span></li>
+                    </ul>
+                    <h3>Method 制作方式</h3>
+                    <p class="method">将所有材料放入加满冰块的摇酒壶中，用力摇荡至壶身结霜起雾，使用双重过滤法倒入冰镇的碟型杯中。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 09: 大都会 -->
+        <div class="card-container" onclick="this.classList.toggle('flipped')">
+            <div class="card">
+                <div class="card-front card-face">
+                    <h2>Cosmopolitan</h2>
+                    <p class="cn-name">大都会</p>
+                    <p class="flavor">"蔓越莓的都市摩登女郎"</p>
+                    <div class="click-hint">点击查看酒谱 <span>↻</span></div>
+                </div>
+                <div class="card-back card-face">
+                    <h3>Ingredients 原料</h3>
+                    <ul>
+                        <li><span>伏特加</span> <span>40ml</span></li>
+                        <li><span>君度橙酒</span> <span>15ml</span></li>
+                        <li><span>蔓越莓汁</span> <span>30ml</span></li>
+                        <li><span>新鲜青柠汁</span> <span>15ml</span></li>
+                    </ul>
+                    <h3>Method 制作方式</h3>
+                    <p class="method">将所有材料加入带冰的摇壶中，充分摇匀。双重过滤至马天尼杯中，可用橙皮边缘点火挤压精油增香。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 10: 金汤力 -->
+        <div class="card-container" onclick="this.classList.toggle('flipped')">
+            <div class="card">
+                <div class="card-front card-face">
+                    <h2>Gin & Tonic</h2>
+                    <p class="cn-name">金汤力</p>
+                    <p class="flavor">"杜松子的清冽与气泡的雀跃"</p>
+                    <div class="click-hint">点击查看酒谱 <span>↻</span></div>
+                </div>
+                <div class="card-back card-face">
+                    <h3>Ingredients 原料</h3>
+                    <ul>
+                        <li><span>干金酒</span> <span>50ml</span></li>
+                        <li><span>优质汤力水</span> <span>150ml</span></li>
+                        <li><span>青柠角/黄瓜片</span> <span>1份</span></li>
+                    </ul>
+                    <h3>Method 制作方式</h3>
+                    <p class="method">在直筒杯或大球杯中加满冰块，倒入金酒。沿着吧勺缓缓倒入汤力水以保留气泡，轻轻提拉半圈，加上青柠角或黄瓜片装饰。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 11: 阿佩罗汽酒 -->
+        <div class="card-container" onclick="this.classList.toggle('flipped')">
+            <div class="card">
+                <div class="card-front card-face">
+                    <h2>Aperol Spritz</h2>
+                    <p class="cn-name">阿佩罗汽酒</p>
+                    <p class="flavor">"意大利傍晚的橙色微风"</p>
+                    <div class="click-hint">点击查看酒谱 <span>↻</span></div>
+                </div>
+                <div class="card-back card-face">
+                    <h3>Ingredients 原料</h3>
+                    <ul>
+                        <li><span>普罗塞克起泡酒</span> <span>90ml</span></li>
+                        <li><span>阿佩罗 (Aperol)</span> <span>60ml</span></li>
+                        <li><span>苏打水</span> <span>30ml</span></li>
+                        <li><span>香橙片</span> <span>1片</span></li>
+                    </ul>
+                    <h3>Method 制作方式</h3>
+                    <p class="method">在大红酒杯中加满冰块，依次按照3:2:1的比例倒入起泡酒、阿佩罗和苏打水。轻轻搅拌混合，饰以一片新鲜香橙。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 12: 意式浓缩马天尼 -->
+        <div class="card-container" onclick="this.classList.toggle('flipped')">
+            <div class="card">
+                <div class="card-front card-face">
+                    <h2>Espresso Martini</h2>
+                    <p class="cn-name">意式浓缩马天尼</p>
+                    <p class="flavor">"唤醒灵魂的黑金双重奏"</p>
+                    <div class="click-hint">点击查看酒谱 <span>↻</span></div>
+                </div>
+                <div class="card-back card-face">
+                    <h3>Ingredients 原料</h3>
+                    <ul>
+                        <li><span>伏特加</span> <span>50ml</span></li>
+                        <li><span>咖啡利口酒</span> <span>20ml</span></li>
+                        <li><span>意式浓缩咖啡</span> <span>30ml (1 shot)</span></li>
+                        <li><span>糖浆</span> <span>5ml</span></li>
+                    </ul>
+                    <h3>Method 制作方式</h3>
+                    <p class="method">将刚萃取出的热Espresso、伏特加、咖啡酒和糖浆加冰剧烈摇晃（关键在于摇出绵密泡沫），迅速滤入冰镇鸡尾酒杯，表面点缀三颗咖啡豆。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 13: 莫斯科骡子 -->
+        <div class="card-container" onclick="this.classList.toggle('flipped')">
+            <div class="card">
+                <div class="card-front card-face">
+                    <h2>Moscow Mule</h2>
+                    <p class="cn-name">莫斯科骡子</p>
+                    <p class="flavor">"铜杯中姜汁与青柠的辛辣冲撞"</p>
+                    <div class="click-hint">点击查看酒谱 <span>↻</span></div>
+                </div>
+                <div class="card-back card-face">
+                    <h3>Ingredients 原料</h3>
+                    <ul>
+                        <li><span>伏特加</span> <span>50ml</span></li>
+                        <li><span>干姜水/姜汁啤酒</span> <span>120ml</span></li>
+                        <li><span>新鲜青柠汁</span> <span>15ml</span></li>
+                        <li><span>薄荷叶</span> <span>1朵</span></li>
+                    </ul>
+                    <h3>Method 制作方式</h3>
+                    <p class="method">在专属铜杯中挤入青柠汁，丢入青柠角，加满碎冰。倒入伏特加，用干姜水补满，轻轻搅拌后点缀一朵薄荷叶。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 14: 椰林飘香 -->
+        <div class="card-container" onclick="this.classList.toggle('flipped')">
+            <div class="card">
+                <div class="card-front card-face">
+                    <h2>Piña Colada</h2>
+                    <p class="cn-name">椰林飘香</p>
+                    <p class="flavor">"热带沙滩的椰香与菠萝幻境"</p>
+                    <div class="click-hint">点击查看酒谱 <span>↻</span></div>
+                </div>
+                <div class="card-back card-face">
+                    <h3>Ingredients 原料</h3>
+                    <ul>
+                        <li><span>白朗姆酒</span> <span>50ml</span></li>
+                        <li><span>椰浆</span> <span>30ml</span></li>
+                        <li><span>菠萝汁</span> <span>50ml</span></li>
+                        <li><span>菠萝块/樱桃</span> <span>装饰</span></li>
+                    </ul>
+                    <h3>Method 制作方式</h3>
+                    <p class="method">将朗姆酒、椰浆和菠萝汁加入摇酒壶（或破壁机加碎冰打成冰沙），大力摇晃至起泡。倒入飓风杯中，放上菠萝块和樱桃。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 15: 血腥玛丽 -->
+        <div class="card-container" onclick="this.classList.toggle('flipped')">
+            <div class="card">
+                <div class="card-front card-face">
+                    <h2>Bloody Mary</h2>
+                    <p class="cn-name">血腥玛丽</p>
+                    <p class="flavor">"咸鲜辛辣的醒神传奇"</p>
+                    <div class="click-hint">点击查看酒谱 <span>↻</span></div>
+                </div>
+                <div class="card-back card-face">
+                    <h3>Ingredients 原料</h3>
+                    <ul>
+                        <li><span>伏特加</span> <span>50ml</span></li>
+                        <li><span>番茄汁</span> <span>100ml</span></li>
+                        <li><span>柠檬汁</span> <span>15ml</span></li>
+                        <li><span>喼汁/辣酱/黑胡椒</span> <span>适量</span></li>
+                    </ul>
+                    <h3>Method 制作方式</h3>
+                    <p class="method">采用“滚杯（Rolling）”手法，将所有材料加冰在两个调酒杯间来回倾倒以混合且不过度稀释。滤入高球杯，以芹菜根装饰。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 16: 迈泰 -->
+        <div class="card-container" onclick="this.classList.toggle('flipped')">
+            <div class="card">
+                <div class="card-front card-face">
+                    <h2>Mai Tai</h2>
+                    <p class="cn-name">迈泰</p>
+                    <p class="flavor">"Tiki文化的果香风暴"</p>
+                    <div class="click-hint">点击查看酒谱 <span>↻</span></div>
+                </div>
+                <div class="card-back card-face">
+                    <h3>Ingredients 原料</h3>
+                    <ul>
+                        <li><span>白/黑朗姆酒</span> <span>各30ml</span></li>
+                        <li><span>干橙酒/杏仁糖浆</span> <span>各15ml</span></li>
+                        <li><span>青柠汁</span> <span>25ml</span></li>
+                        <li><span>薄荷/水果</span> <span>装饰</span></li>
+                    </ul>
+                    <h3>Method 制作方式</h3>
+                    <p class="method">除黑朗姆外，所有材料加冰摇匀，倒入装满碎冰的洛克杯。最后将黑朗姆酒轻轻悬浮（Float）在表层，插上丰富装饰。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 17: 长岛冰茶 -->
+        <div class="card-container" onclick="this.classList.toggle('flipped')">
+            <div class="card">
+                <div class="card-front card-face">
+                    <h2>Long Island Iced Tea</h2>
+                    <p class="cn-name">长岛冰茶</p>
+                    <p class="flavor">"没有茶的烈性伪装者"</p>
+                    <div class="click-hint">点击查看酒谱 <span>↻</span></div>
+                </div>
+                <div class="card-back card-face">
+                    <h3>Ingredients 原料</h3>
+                    <ul>
+                        <li><span>伏/金/朗/龙/橙酒</span> <span>各15ml</span></li>
+                        <li><span>柠檬汁/糖浆</span> <span>25ml / 15ml</span></li>
+                        <li><span>可乐</span> <span>补满</span></li>
+                    </ul>
+                    <h3>Method 制作方式</h3>
+                    <p class="method">将五种基酒、柠檬汁和糖浆加冰摇匀，倒入装满冰块的高直水杯中，最后用可乐补满以呈现红茶般的色泽，轻搅即可。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 18: 白俄罗斯 -->
+        <div class="card-container" onclick="this.classList.toggle('flipped')">
+            <div class="card">
+                <div class="card-front card-face">
+                    <h2>White Russian</h2>
+                    <p class="cn-name">白俄罗斯</p>
+                    <p class="flavor">"咖啡与奶香的丝滑沉醉"</p>
+                    <div class="click-hint">点击查看酒谱 <span>↻</span></div>
+                </div>
+                <div class="card-back card-face">
+                    <h3>Ingredients 原料</h3>
+                    <ul>
+                        <li><span>伏特加</span> <span>50ml</span></li>
+                        <li><span>咖啡利口酒</span> <span>20ml</span></li>
+                        <li><span>鲜奶油/牛奶</span> <span>30ml</span></li>
+                    </ul>
+                    <h3>Method 制作方式</h3>
+                    <p class="method">洛克杯中加入老冰，先倒入伏特加和咖啡酒搅匀。随后将奶油沿着吧勺背面缓缓倒入，让其漂浮在表层，制造分层效果。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 19: 龙舌兰日出 -->
+        <div class="card-container" onclick="this.classList.toggle('flipped')">
+            <div class="card">
+                <div class="card-front card-face">
+                    <h2>Tequila Sunrise</h2>
+                    <p class="cn-name">龙舌兰日出</p>
+                    <p class="flavor">"杯中的绝美破晓渐变"</p>
+                    <div class="click-hint">点击查看酒谱 <span>↻</span></div>
+                </div>
+                <div class="card-back card-face">
+                    <h3>Ingredients 原料</h3>
+                    <ul>
+                        <li><span>龙舌兰酒</span> <span>50ml</span></li>
+                        <li><span>橙汁</span> <span>90ml</span></li>
+                        <li><span>红石榴糖浆</span> <span>15ml</span></li>
+                        <li><span>橙片/樱桃</span> <span>装饰</span></li>
+                    </ul>
+                    <h3>Method 制作方式</h3>
+                    <p class="method">高球杯中加满冰块，倒入龙舌兰和橙汁搅拌均匀。沿着杯壁缓缓倒入红石榴糖浆，让其沉入杯底自然向上晕染出日出的颜色。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 20: 边车 -->
+        <div class="card-container" onclick="this.classList.toggle('flipped')">
+            <div class="card">
+                <div class="card-front card-face">
+                    <h2>Sidecar</h2>
+                    <p class="cn-name">边车</p>
+                    <p class="flavor">"白兰地的馥郁与酸甜黄金分割"</p>
+                    <div class="click-hint">点击查看酒谱 <span>↻</span></div>
+                </div>
+                <div class="card-back card-face">
+                    <h3>Ingredients 原料</h3>
+                    <ul>
+                        <li><span>干邑白兰地</span> <span>50ml</span></li>
+                        <li><span>君度橙酒</span> <span>20ml</span></li>
+                        <li><span>新鲜柠檬汁</span> <span>20ml</span></li>
+                        <li><span>细砂糖</span> <span>沾杯边</span></li>
+                    </ul>
+                    <h3>Method 制作方式</h3>
+                    <p class="method">取半圈鸡尾酒杯边缘沾上细砂糖做成糖边。将所有液体材料倒入摇酒壶，加冰充分摇荡，双重过滤至处理好的酒杯中。</p>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+</body>
+</html>
